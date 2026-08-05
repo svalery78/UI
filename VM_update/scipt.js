@@ -46,8 +46,23 @@ function removedClass(selector, className) {
 var ISName = $extension.find("#name_is");
 ISName.on('change', function () {
     if ($nameIS != "") {
-        $isDCID = ISName.data('item').custom_fields['Идентификатор ЦОД'];
-        $("#product").val(ISName.data('item').custom_fields['Продукт-владелец ДИТ'].id);
+        try {
+            $isDCID = ISName.data('item').custom_fields['ИС - Идентификатор ЦОД'];
+        }
+        catch (error) {
+            console.log("Поле 'ИС - Идентификатор ЦОД' не найдено");
+            alert("Поле 'ИС - Идентификатор ЦОД' не найдено");
+        }
+
+        try {
+            $("#product").val(ISName.data('item').custom_fields['ИС - Продукт-владелец ДИТ'].id);
+            console.log(ISName.data('item').custom_fields['ИС - Продукт-владелец ДИТ'].id);
+        }
+        catch (error) {
+            console.log("Поле 'ИС - Продукт-владелец ДИТ' не найдено");
+            alert("Поле 'ИС - Продукт-владелец ДИТ' не найдено");
+        }
+
     } else {
         $("#product").val("");
         $isDCID = null;
@@ -61,7 +76,6 @@ ISName.on('change', function () {
         $role = "";
         vmInstance.val("");
         $instance = "";
-        //alert('vmHostName - ' + vmHostName.val());
     }, 500); // Задержка для обработки изменений
 });
 
@@ -739,10 +753,19 @@ $("#delete_disk").on("click", function () {
 
 $("#add_vm").on("click", function () {
     if (!$(this).hasClass("disabled")) {
+
+        if ($('#new_administration').val() === "os_administration") {
+            $('#vm_os').val(3267991).readonly(true); // hardcode в рамках 17874483 id одного ЦОДовского образа
+        } else {
+            $('#vm_os').val("").readonly(false);
+        }
+
         if (!checkingEnteredValue()) {
             $("#delete_vm").show();
             $("#delete_vm").removeClass("disabled");
             $("#number_vm_display").show();
+            $("#name_is").readonly(true);
+            $("#dc").readonly(true);
             curAdministration.readonly(true);
             newAdministration.readonly(true);
             vmOSFamily.readonly(true);
@@ -775,6 +798,7 @@ $("#copy_vm").on("click", function () {
             $("#delete_vm").show();
             $("#delete_vm").removeClass("disabled");
             $("#number_vm_display").show();
+            $("#name_is").readonly(true);
             curAdministration.readonly(true);
             newAdministration.readonly(true);
             vmOSFamily.readonly(true);
@@ -1575,10 +1599,6 @@ function finishChecked() {
     //$("#copy_vm").hide();
     $("#delete_vm").hide();
     $("#number_vm_display").hide();
-    $("#is_ex_change").prop('disabled', true).addClass("disabled");
-    // $("#is_ex_change").addClass("disabled");
-    $("#justification").readonly(true);
-    $("#inc_desc").readonly(true);
     $("#dr_cluster").prop('disabled', true).addClass("disabled");
     // $("#dr_cluster").addClass("disabled");
     $("#name_is").readonly(true);
@@ -1741,27 +1761,6 @@ if (ITRP.record.new) {
         $("#self_service_new_request_wizard_note-container").parent().parent().hide();
     }
 }
-$("#is_ex_change").on("change", function () {
-    if (!$(this).hasClass("disabled")) {
-        if ($(this).is(":checked")) {
-            $("#row_justification").show();
-        } else {
-            $("#row_justification").hide();
-            $("#justification").val(null).change();
-            $("#inc_desc").parent().hide();
-            $("#inc_desc").val(null).change();
-        }
-    }
-});
-
-$("#justification").on("change", function () {
-    if ($("#justification").val() === 'для_выполнения_поручения_руковод') {
-        $("#inc_desc").parent().hide();
-        $("#inc_desc").val(null).change();
-    } else {
-        $("#inc_desc").parent().show();
-    }
-});
 
 //block_ui
 if (ITRP.record.initialValues.custom_data["block_ui"] == true) { $(this).hide(); }
@@ -1833,13 +1832,20 @@ $(document).ready(function () {
     }
 });
 
-///Если в Услуга после пересоздания выбрано "Администрирование ОС", Семейство ОС = mos os
+// Если в Услуга после пересоздания выбрано "Администрирование ОС", Семейство ОС = mos os
 $('#new_administration').on("change", function () {
     if ($(this).val() === "os_administration") { //value селекта
         $('#vm_os_family_row').addClass('disabled-look');
         $('#vm_os_family').val({ reference: "mosos" });
+
+        // prod
+        // $('#vm_os').val(3267991).readonly(true); // hardcode в рамках 17874483 id одного ЦОДовского образа
+        // qa
+        $('#vm_os').val(963542).readonly(true); // hardcode в рамках 17874483 id одного ЦОДовского образа
     } else {
         $('#vm_os_family_row').removeClass('disabled-look');
         $('#vm_os_family').val('');
+
+        $('#vm_os').val("").readonly(false);
     }
 });
