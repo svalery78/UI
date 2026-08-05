@@ -754,11 +754,11 @@ $("#delete_disk").on("click", function () {
 $("#add_vm").on("click", function () {
     if (!$(this).hasClass("disabled")) {
 
-        if ($('#new_administration').val() === "os_administration") {
-            $('#vm_os').val(3267991).readonly(true); // hardcode в рамках 17874483 id одного ЦОДовского образа
-        } else {
-            $('#vm_os').val("").readonly(false);
-        }
+        // if ($('#new_administration').val() === "os_administration") {
+        //     $('#vm_os').val(3267991).readonly(true); // hardcode в рамках 17874483 id одного ЦОДовского образа
+        // } else {
+        //     $('#vm_os').val("").readonly(false);
+        // }
 
         if (!checkingEnteredValue()) {
             $("#delete_vm").show();
@@ -909,10 +909,6 @@ function addVM() {
     var packageData = $package && $package != '' ? JSON.parse($package) : null;
     var newArray = packageData ? packageData.nodes : [];
 
-    // if(vmNetworkCIDrSize.val()!="" || vmNetworkCIDrSize.val()){
-    //     $networkCIDrSize = "new/" + vmNetworkCIDrSize.val();
-    // }
-
     if (!packageData) {
         packageData = {
             "is_id": "",
@@ -924,14 +920,12 @@ function addVM() {
     var newVM = {
         "vm": $count_vm,
         "hostname": hostname.val(),
-        "vm_role": $role, //$("#vm_role").val(),  //
-        //"vm_networkcidr": $networkCIDr, //$("#vm_networkcidr").val(), //
-        //"vm_networkcidr_size": $networkCIDrSize,
+        "vm_role": $role, 
         "vm_vcpu": $("#vm_vcpu").val(),
         "vm_ram": $("#vm_ram").val(),
         "vm_vmdk": $("#vm_vmdk").val(),
         "vm_instance": $instance,
-        "vm_os": $OS, //$("#vm_os").val(),  //
+        "vm_os": $OS, 
         "vm_action_g02": $("#vm_action_g02").val(),
         "vm_g02_name": $("#vm_g02_name").val(),
         "vm_g02_skdpu_protocol": $g02SkpduProtocol, //$("#vm_g02_skdpu_protocol").val(),  //
@@ -986,12 +980,6 @@ function resetValueVM() {
     vmHostName.addClass("required");
     hostname.val(null);
     vmRole.val(null);
-    //vmNetworkCIDrAction.val(null);
-    //vmNetworkCIDrAction.addClass("required");
-    //vmNetworkCIDr.val(null);
-    //vmNetworkCIDr.addClass("required");
-    //vmNetworkCIDrSize.val(null);
-    //vmNetworkCIDrSize.addClass("required");
     vmVCPU.val(null);
     vmVCPU.addClass("required");
     vmVCPU.removeClass("invalid");
@@ -1002,14 +990,19 @@ function resetValueVM() {
     vmVMDK.addClass("required");
     vmVMDK.removeClass("invalid");
     vmInstance.val(null);
-    vmOS.val(null);
+    //vmOS.val(null);
+    if ($('#new_administration').val() === "os_administration") {
+        // qa: 963542 / prod: 3267991
+        $('#vm_os').val(963542).readonly(true); 
+    } else {
+        vmOS.val(null);
+        vmOS.readonly(false);
+    }
     $("#add_groups").val(null);
     resetValueVMg02();
     resetValueVMg03();
     resetValueVMg04();
     resetValueDisk();
-    //$("#vm_networkcidr_display").hide();
-    //$("#vm_networkcidr_size_display").hide();
     $("#additional_disks").hide();
     $("#vm_add_disk").prop("checked", false);
     $("#add_groups_1_disp").hide();
@@ -1017,7 +1010,6 @@ function resetValueVM() {
     $("#add_groups_3_disp").hide();
     $role = "";
     $networkCIDr = "";
-    //$networkCIDrSize = "";
     $OS = "";
     $addGroups = "";
     $instance = "";
@@ -1215,22 +1207,12 @@ function checkingEnteredValue() {
         vmHostName.addClass("empty");
         isError = true;
     };
-    // if (!vmNetworkCIDrAction.val()) {
-    //     vmNetworkCIDrActionRequired.addClass("empty");
-    //     isError = true;
-    // };
-    // if (vmNetworkCIDrAction.val() === "существующая") {
-    //     if (!vmNetworkCIDr.val()) {
-    //         vmNetworkCIDr.addClass("empty");
-    //         isError = true;
-    //     }
-    // };
-    // if (vmNetworkCIDrAction.val() === "новая") {
-    //     if (!vmNetworkCIDrSize.val()) {
-    //         $("#vm_networkcidr_size_required").addClass("empty");
-    //         isError = true;
-    //     }
-    // };
+
+    if (!$("#dc").val()) {
+        $("#dc").addClass("empty");
+        isError = true;
+    }
+
     if (!$("#vm_vcpu").val() || $("#vm_vcpu").hasClass("invalid")) {
         $("#vm_cpu_required").addClass("empty");
         isError = true;
@@ -1624,7 +1606,14 @@ function finishUnChecked() {
     $("#inc_desc").readonly(false);
     $("#dr_cluster").prop('disabled', false).removeClass("disabled");
     // $("#dr_cluster").removeClass("disabled");
-    $("#name_is").readonly(false);
+    //$("#name_is").readonly(false);
+    if ($count_vm === 1) {
+        $("#name_is").readonly(false);
+        $("#dc").readonly(false);
+        curAdministration.readonly(false);
+        newAdministration.readonly(false);
+        vmOSFamily.readonly(false);
+    }
     $("#admin_privileges").removeClass("disabled");
     $("#admin_list").readonly(false);
     $("#vm_authorization").readonly(false);
@@ -1643,73 +1632,6 @@ $("#admin_privileges").on("change", function () {
     }
 });
 
-// $("#finish").on("change", function () {
-//     if (createVM || createVM == false) {
-//         if ($(this).is(":checked")) {
-//             if ($("#input_json").val() && $("#input_json").val() != null && $("#input_json").val() != "" && $("#name_is").val()) {
-//                 finishChecked();
-//             } else {
-//                 alert("Не заполнены обязательные поля. Поставьте галочку для: Заполнение формы завершено или заполните данные для Виртуальной машины");
-//                 $(this).prop("checked", false);
-//                 if (!$("#name_is").val()) {
-//                     $("#name_is").addClass("empty");
-//                 };
-//                 $("#finish").addClass("required");
-//             };
-
-//         } else {
-//             finishUnChecked();
-//         }
-//     } else {
-//         finishChecked();
-//     }
-// });
-
-// $("#finish").on("change", function () {
-//     if ($(this).is(":checked")) {
-//         var hasError = false;
-//         var errorMessage = "";
-
-//         //Проверяем, что данные по ВМ и ИС заполнены
-//         if (!$("#input_json").val() || $("#input_json").val() === "" || !$("#name_is").val()) {
-//             hasError = true;
-//             errorMessage = "Не заполнены обязательные поля. Поставьте галочку для: Заполнение формы завершено или заполните данные для Виртуальной машины";
-//             if (!$("#name_is").val()) {
-//                 //$("#name_is").addClass("empty");
-//             }
-//         }
-
-//         //Проверяем условие для экстренного изменения
-//         if (!hasError && $("#is_ex_change").is(":checked")) {
-//             if (!$("#justification").val() || $("#justification").val() === "") {
-//                 hasError = true;
-//                 errorMessage = "Выбрано 'Экстренное изменение', но не заполнено поле 'Обоснование'.";
-//                 //$("#justification").addClass("empty");
-//             }
-
-//         // Проверяем 'Краткое описание инцидента'
-//             else if ($("#inc_desc").parent().is(":visible") && (!$("#inc_desc").val() || $("#inc_desc").val().trim() === '')) {
-//                 hasError = true;
-//                 errorMessage = "Для выбранного типа обоснования необходимо заполнить 'Краткое описание инцидента'.";
-//                 //$("#inc_desc").addClass("empty"); 
-//             }
-//         }
-
-//         // Финальное решение: блокируем форму или показываем ошибку
-//         if (hasError) {
-//             alert(errorMessage);
-//             $(this).prop("checked", false); // Снимаем галочку
-//             $("#finish").addClass("required");
-//         } else {
-//             // Если ошибок нет, вызываем функцию блокировки
-//             finishChecked();
-//         }
-
-//     } else {
-//         // Если галочку снимают, разблокируем форму
-//         finishUnChecked();
-//     }
-// });
 $("#finish").on("change", function () {
     if (isInitializing) {
         return;
@@ -1779,33 +1701,6 @@ $("#is_dis").on("change", function () {
     }
 });
 
-// $(document).ready(function () {
-//     setTimeout(function() {
-//         if ($("#finish").is(":checked")) {
-
-//             finishChecked();
-//         }
-//     }, 200); 
-
-
-//     if ($("#input_json").val()) {
-//         createVM = false;
-//     } else {
-//         createVM = true;
-//     }
-
-// });
-
-// Достаем id запрашивающего из URL
-// if (ITRP.record.new){
-//   if (ITRP.context === 'self_service') { 
-//     $("#requestor").val($("#requested_for_id").val());
-//   }
-
-//   if (ITRP.context != 'self_service') { 
-//     $("#requestor").val($("#req_requested_for_id").val());
-//   }
-// }
 $(document).ready(function () {
     setTimeout(function () {
         if ($("#finish").is(":checked")) {
