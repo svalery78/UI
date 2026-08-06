@@ -29,6 +29,9 @@ var $g04SkpduPortsNumber = "";
 var $VM_additional = [];
 var createVM;
 var $isUnloadVM = false;
+// hardcode в рамках 17874483 id одного ЦОДовского образа нужно в ручную изменять при переносе на продуктивный сервер и qa
+var $vmOSID = 963542; // QA
+//var $vmOSID = 3267991 ; // prod;
 
 $("#input_form").readonly(true);
 
@@ -51,16 +54,13 @@ ISName.on('change', function () {
         }
         catch (error) {
             console.log("Поле 'ИС - Идентификатор ЦОД' не найдено");
-            alert("Поле 'ИС - Идентификатор ЦОД' не найдено");
         }
 
         try {
             $("#product").val(ISName.data('item').custom_fields['ИС - Продукт-владелец ДИТ'].id);
-            console.log(ISName.data('item').custom_fields['ИС - Продукт-владелец ДИТ'].id);
         }
         catch (error) {
             console.log("Поле 'ИС - Продукт-владелец ДИТ' не найдено");
-            alert("Поле 'ИС - Продукт-владелец ДИТ' не найдено");
         }
 
     } else {
@@ -77,6 +77,16 @@ ISName.on('change', function () {
         vmInstance.val("");
         $instance = "";
     }, 500); // Задержка для обработки изменений
+});
+
+var DC = $extension.find("#dc");
+DC.on('change', function () {
+    if (DC.val()) {
+        DC.readonly(true);
+    }
+    if (DC.hasClass("empty")) {
+        DC.removeClass("empty");
+    }
 });
 
 var curAdministration = $extension.find("#cur_administration");
@@ -156,63 +166,6 @@ vmHostName.on('change', function () {
 var vmRole = $extension.find("#vm_role");
 
 
-// var vmNetworkCIDrAction = $extension.find("#vm_networkcidr_action");
-// var vmNetworkCIDrActionRequired = $extension.find("#vm_networkcidr_action_required");
-// var vmNetworkCIDr = $extension.find("#vm_networkcidr");
-// var vmNetworkCIDrSize = $extension.find("#vm_networkcidr_size");
-// vmNetworkCIDrAction.on('change', function () {
-//     if (vmNetworkCIDrActionRequired.hasClass("empty")) {
-//         vmNetworkCIDrActionRequired.removeClass("empty");
-//     }
-//     if (vmNetworkCIDrAction.val() == "новая") {
-//         $("#vm_networkcidr_display").hide();
-//         $("#vm_networkcidr_size_display").show();
-//         vmNetworkCIDrSize.addClass("required");
-//         if (vmNetworkCIDr.hasClass("empty")) {
-//             vmNetworkCIDr.removeClass("empty");
-//         };
-//         vmNetworkCIDr.val(null);
-//         $networkCIDr = "new";
-
-//     }
-//     else if (vmNetworkCIDrAction.val() == "существующая") {
-//         $("#vm_networkcidr_display").show();
-//         $("#vm_networkcidr_size_display").hide();
-//         vmNetworkCIDrSize.val(null);
-//         //$networkCIDrSize = "";
-//     }
-//     else {
-//         $("#vm_networkcidr_display").hide();
-//         $("#vm_networkcidr_size_display").hide();
-//         vmNetworkCIDrSize.val(null);
-//         $networkCIDr = "";
-//         $networkCIDrSize = "";
-//     }
-// });
-
-// vmNetworkCIDr.on('change', function () {
-//     if (vmNetworkCIDrAction.val() === "существующая") {
-//         $networkCIDr = vmNetworkCIDr.data('item').label;
-//     } else {
-//         $networkCIDr = "new";
-//         //$networkCIDrSize = "";
-//     }
-//     if (vmNetworkCIDr.hasClass("empty")) {
-//         vmNetworkCIDr.removeClass("empty");
-//     }
-// });
-
-// vmNetworkCIDrSize.on('change', function () {
-//     if ($("#vm_networkcidr_size_required").hasClass("empty")) {
-//         $("#vm_networkcidr_size_required").removeClass('empty');
-//     };
-//     if (vmNetworkCIDrSize.val() != "" || vmNetworkCIDrSize.val()) {
-//         $networkCIDr = "new/" + vmNetworkCIDrSize.val();
-//     } else {
-//         $networkCIDr = "new";
-//     };
-// });
-
 var vmVCPU = $extension.find("#vm_vcpu");
 var vmVCPURequired = $extension.find("#vm_cpu_required");
 vmVCPU.on('change', function () {
@@ -249,7 +202,7 @@ vmOS.on('change', function () {
     if (vmOS.hasClass("empty")) {
         vmOS.removeClass("empty");
     }
-    $OS = vmOS.data('item').label;
+    $OS = vmOS.data('item').label;    
 });
 
 var vmInstance = $extension.find("#vm_instance");
@@ -754,12 +707,6 @@ $("#delete_disk").on("click", function () {
 $("#add_vm").on("click", function () {
     if (!$(this).hasClass("disabled")) {
 
-        // if ($('#new_administration').val() === "os_administration") {
-        //     $('#vm_os').val(3267991).readonly(true); // hardcode в рамках 17874483 id одного ЦОДовского образа
-        // } else {
-        //     $('#vm_os').val("").readonly(false);
-        // }
-
         if (!checkingEnteredValue()) {
             $("#delete_vm").show();
             $("#delete_vm").removeClass("disabled");
@@ -920,12 +867,12 @@ function addVM() {
     var newVM = {
         "vm": $count_vm,
         "hostname": hostname.val(),
-        "vm_role": $role, 
+        "vm_role": $role,
         "vm_vcpu": $("#vm_vcpu").val(),
         "vm_ram": $("#vm_ram").val(),
         "vm_vmdk": $("#vm_vmdk").val(),
         "vm_instance": $instance,
-        "vm_os": $OS, 
+        "vm_os": $OS,
         "vm_action_g02": $("#vm_action_g02").val(),
         "vm_g02_name": $("#vm_g02_name").val(),
         "vm_g02_skdpu_protocol": $g02SkpduProtocol, //$("#vm_g02_skdpu_protocol").val(),  //
@@ -992,11 +939,11 @@ function resetValueVM() {
     vmInstance.val(null);
     //vmOS.val(null);
     if ($('#new_administration').val() === "os_administration") {
-        // qa: 963542 / prod: 3267991
-        $('#vm_os').val(963542).readonly(true); 
+        $('#vm_os').val($vmOSID).readonly(true);
     } else {
         vmOS.val(null);
         vmOS.readonly(false);
+        $OS = "";
     }
     $("#add_groups").val(null);
     resetValueVMg02();
@@ -1010,7 +957,6 @@ function resetValueVM() {
     $("#add_groups_3_disp").hide();
     $role = "";
     $networkCIDr = "";
-    $OS = "";
     $addGroups = "";
     $instance = "";
 
@@ -1208,8 +1154,8 @@ function checkingEnteredValue() {
         isError = true;
     };
 
-    if (!$("#dc").val()) {
-        $("#dc").addClass("empty");
+    if (!DC.val()) {
+        $(DC).addClass("empty");
         isError = true;
     }
 
@@ -1698,7 +1644,7 @@ $("#is_dis").on("change", function () {
         $("#correctness_block").show();
     } else {
         $("#correctness_block").hide();
-    }
+    };
 });
 
 $(document).ready(function () {
@@ -1732,11 +1678,7 @@ $('#new_administration').on("change", function () {
     if ($(this).val() === "os_administration") { //value селекта
         $('#vm_os_family_row').addClass('disabled-look');
         $('#vm_os_family').val({ reference: "mosos" });
-
-        // prod
-        // $('#vm_os').val(3267991).readonly(true); // hardcode в рамках 17874483 id одного ЦОДовского образа
-        // qa
-        $('#vm_os').val(963542).readonly(true); // hardcode в рамках 17874483 id одного ЦОДовского образа
+        $('#vm_os').val($vmOSID).readonly(true); // hardcode в рамках 17874483 id одного ЦОДовского образа
     } else {
         $('#vm_os_family_row').removeClass('disabled-look');
         $('#vm_os_family').val('');
