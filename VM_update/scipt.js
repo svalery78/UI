@@ -199,10 +199,16 @@ vmOSFamily.on('change', function () {
 
 var vmOS = $extension.find("#vm_os");
 vmOS.on('change', function () {
+    console.log("vmOSChange");
+    console.log(JSON.stringify(vmOS.data('item')));
     if (vmOS.hasClass("empty")) {
         vmOS.removeClass("empty");
     }
-    $OS = vmOS.data('item').label;    
+    //if ($('#new_administration').val() != "os_administration"){
+        $OS = vmOS.data('item').label;    
+    //}
+    console.log($OS);
+    console.log($("#vm_os").val());
 });
 
 var vmInstance = $extension.find("#vm_instance");
@@ -941,6 +947,7 @@ function resetValueVM() {
     if ($('#new_administration').val() === "os_administration") {
         $('#vm_os').val($vmOSID).readonly(true);
     } else {
+        console.log('reset OS');
         vmOS.val(null);
         vmOS.readonly(false);
         $OS = "";
@@ -1675,14 +1682,17 @@ $(document).ready(function () {
 
 // Если в Услуга после пересоздания выбрано "Администрирование ОС", Семейство ОС = mos os
 $('#new_administration').on("change", function () {
+    console.log('new_administration');
     if ($(this).val() === "os_administration") { //value селекта
         $('#vm_os_family_row').addClass('disabled-look');
         $('#vm_os_family').val({ reference: "mosos" });
         $('#vm_os').val($vmOSID).readonly(true); // hardcode в рамках 17874483 id одного ЦОДовского образа
     } else {
+        console.log('else new_administration');
         $('#vm_os_family_row').removeClass('disabled-look');
         $('#vm_os_family').val('');
-
+        $OS = "";
         $('#vm_os').val("").readonly(false);
     }
 });
+
