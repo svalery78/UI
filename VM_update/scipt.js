@@ -48,21 +48,25 @@ function removedClass(selector, className) {
 
 var ISName = $extension.find("#name_is");
 ISName.on('change', function () {
-    if ($nameIS != "") {
-        try {
-            $isDCID = ISName.data('item').custom_fields['ИС - Идентификатор ЦОД'];
-        }
-        catch (error) {
-            console.log("Поле 'ИС - Идентификатор ЦОД' не найдено");
-        }
+    var isItem = ISName.data('item');
+    if (ISName.val()) {
+        if (isItem && isItem.custom_fields) {
+            try {
+                $isDCID = isItem.custom_fields['ИС - Идентификатор ЦОД'];
+            }
+            catch (error) {
+                console.log("Поле 'ИС - Идентификатор ЦОД' не найдено");
+            }
 
-        try {
-            $("#product").val(ISName.data('item').custom_fields['ИС - Продукт-владелец ДИТ'].id);
+            try {
+                if (isItem.custom_fields['ИС - Продукт-владелец ДИТ']) {
+                    $("#product").val(isItem.custom_fields['ИС - Продукт-владелец ДИТ'].id);
+                }
+            }
+            catch (error) {
+                console.log("Поле 'ИС - Продукт-владелец ДИТ' не найдено");
+            }
         }
-        catch (error) {
-            console.log("Поле 'ИС - Продукт-владелец ДИТ' не найдено");
-        }
-
     } else {
         $("#product").val("");
         $isDCID = null;
@@ -76,6 +80,9 @@ ISName.on('change', function () {
         $role = "";
         vmInstance.val("");
         $instance = "";
+        if ($('#new_administration').val() === "os_administration") {
+            setLockedOS();
+        }
     }, 500); // Задержка для обработки изменений
 });
 
@@ -205,11 +212,19 @@ vmOS.on('change', function () {
         vmOS.removeClass("empty");
     }
     //if ($('#new_administration').val() != "os_administration"){
-        $OS = vmOS.data('item').label;    
+    var osItem = vmOS.data('item');
+    $OS = osItem && osItem.label ? osItem.label : "";
     //}
     console.log($OS);
     console.log($("#vm_os").val());
 });
+
+function setLockedOS() {
+    vmOS.val(null);
+    setTimeout(function () {
+        vmOS.val($vmOSID).readonly(true);
+    }, 300);
+}
 
 var vmInstance = $extension.find("#vm_instance");
 
@@ -945,7 +960,7 @@ function resetValueVM() {
     vmInstance.val(null);
     //vmOS.val(null);
     if ($('#new_administration').val() === "os_administration") {
-        $('#vm_os').val($vmOSID).readonly(true);
+        setLockedOS();
     } else {
         console.log('reset OS');
         vmOS.val(null);
@@ -1686,7 +1701,7 @@ $('#new_administration').on("change", function () {
     if ($(this).val() === "os_administration") { //value селекта
         $('#vm_os_family_row').addClass('disabled-look');
         $('#vm_os_family').val({ reference: "mosos" });
-        $('#vm_os').val($vmOSID).readonly(true); // hardcode в рамках 17874483 id одного ЦОДовского образа
+        setLockedOS(); // hardcode в рамках 17874483 id одного ЦОДовского образа
     } else {
         console.log('else new_administration');
         $('#vm_os_family_row').removeClass('disabled-look');
