@@ -29,9 +29,16 @@ var $g04SkpduPortsNumber = "";
 var $VM_additional = [];
 var createVM;
 var $isUnloadVM = false;
+
 // hardcode в рамках 17874483 id одного ЦОДовского образа нужно в ручную изменять при переносе на продуктивный сервер и qa
-var $vmOSID = 963542; // QA
-//var $vmOSID = 3267991 ; // prod;
+const isQA = window.location.hostname.includes("-qa"); // Проверка на стенд: QA = true, prod = false
+if (isQA) { var $vmOSID = 963542; }
+else { var $vmOSID = 3267991; }
+
+// для расширеннения ограничений в рамках 20790147
+const vmVCPUstandart = 26;
+const vmRAMstandart = 128;
+const vmVMDKstandart = 500;
 
 $("#input_form").readonly(true);
 
@@ -144,20 +151,36 @@ vmHostName.on('change', function () {
             $instance = "";
         };
         if (!$isUnloadVM) {
-            if (vmHostName.data('item').custom_fields['Виртуальный сервер - CPU']) {
-                vmVCPU.val(vmHostName.data('item').custom_fields['Виртуальный сервер - CPU']);
+
+            var vmVCPUcurrent = vmHostName.data('item').custom_fields['Виртуальный сервер - CPU'];
+            var vmRAMcurrent = vmHostName.data('item').custom_fields['Виртуальный сервер - RAM'];
+            var vmVMDKcurrent = vmHostName.data('item').custom_fields['HDD'];
+
+            if (vmVCPUcurrent) {
+                if (vmVCPUcurrent > vmVCPUstandart) { vmVCPU.attr("max", vmVCPUcurrent); }
+                else { vmVCPU.attr("max", vmVCPUstandart); }
+
+                vmVCPU.val(vmVCPUcurrent);
             } else {
-                vmVCPU.val("");
+                vmVCPU.val("").attr("max", vmVCPUstandart);
             };
-            if (vmHostName.data('item').custom_fields['Виртуальный сервер - RAM']) {
-                vmRAM.val(vmHostName.data('item').custom_fields['Виртуальный сервер - RAM']);
+
+            if (vmRAMcurrent) {
+                if (vmRAMcurrent > vmRAMstandart) { vmRAM.attr("max", vmRAMcurrent); }
+                else { vmRAM.attr("max", vmRAMstandart); }
+
+                vmRAM.val(vmRAMcurrent);
             } else {
-                vmRAM.val("");
+                vmRAM.val("").attr("max", vmRAMstandart);
             };
-            if (vmHostName.data('item').custom_fields['HDD']) {
-                vmVMDK.val(vmHostName.data('item').custom_fields['HDD']);
+
+            if (vmVMDKcurrent) {
+                if (vmVMDKcurrent > vmVMDKstandart) { vmVMDK.attr("max", vmVMDKcurrent); }
+                else { vmVMDK.attr("max", vmVMDKstandart); }
+
+                vmVMDK.val(vmVMDKcurrent);
             } else {
-                vmVMDK.val("");
+                vmVMDK.val("").attr("max", vmVMDKstandart);
             };
         } else $isUnloadVM = false;
 
@@ -1549,6 +1572,7 @@ function finishChecked() {
     //$("#copy_vm").hide();
     $("#delete_vm").hide();
     $("#number_vm_display").hide();
+    $("#number").val(null).change();
     $("#dr_cluster").prop('disabled', true).addClass("disabled");
     // $("#dr_cluster").addClass("disabled");
     $("#name_is").readonly(true);
@@ -1685,14 +1709,14 @@ $(document).ready(function () {
         createVM = true;
     }
 
-    if (ITRP.record.new) {
-        if (ITRP.context === 'self_service') {
-            $("#requestor").val($("#requested_for_id").val());
-        }
-        if (ITRP.context != 'self_service') {
-            $("#requestor").val($("#req_requested_for_id").val());
-        }
-    }
+//    if (ITRP.record.new) {
+//        if (ITRP.context === 'self_service') {
+//            $("#requestor").val($("#requested_for_id").val());
+//        }
+//        if (ITRP.context != 'self_service') {
+//            $("#requestor").val($("#req_requested_for_id").val());
+//        }
+//    }
 });
 
 // Если в Услуга после пересоздания выбрано "Администрирование ОС", Семейство ОС = mos os
@@ -1711,3 +1735,27 @@ $('#new_administration').on("change", function () {
     }
 });
 
+// Достаем id запрашивающего из URL
+function setRequestor() {
+    if (ITRP.record.new) {
+        console.log("ITRP.context:", ITRP.context);
+
+        if (ITRP.context === "self_service") {
+            console.log("requested_for_id:", $("#requested_for_id").val());
+            $("#requestor").val($("#requested_for_id").val());
+        } else {
+            console.log("req_requested_for_id:", $("#req_requested_for_id").val());
+            $("#requestor").val($("#req_requested_for_id").val());
+        }
+
+        console.log("requestor after set:", $("#requestor").val());
+    }
+}
+
+setRequestor();
+
+//когда ввод завершен (фокус ушел с поля)
+$("#req_requested_for").on("blur", function () {
+    console.log("blur:", this.id, "value:", $(this).val());
+    setRequestor();
+});
