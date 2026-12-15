@@ -29,9 +29,16 @@ var $g04SkpduPortsNumber = "";
 var $VM_additional = [];
 var createVM;
 var $isUnloadVM = false;
+
 // hardcode в рамках 17874483 id одного ЦОДовского образа нужно в ручную изменять при переносе на продуктивный сервер и qa
-var $vmOSID = 963542; // QA
-//var $vmOSID = 3267991 ; // prod;
+const isQA = window.location.hostname.includes("-qa"); // Проверка на стенд: QA = true, prod = false
+if (isQA) { var $vmOSID = 963542; }
+else { var $vmOSID = 3267991; }
+
+// для расширеннения ограничений в рамках 20790147
+const vmVCPUstandart = 26;
+const vmRAMstandart = 128;
+const vmVMDKstandart = 500;
 
 $("#input_form").readonly(true);
 
@@ -48,21 +55,25 @@ function removedClass(selector, className) {
 
 var ISName = $extension.find("#name_is");
 ISName.on('change', function () {
-    if ($nameIS != "") {
-        try {
-            $isDCID = ISName.data('item').custom_fields['ИС - Идентификатор ЦОД'];
-        }
-        catch (error) {
-            console.log("Поле 'ИС - Идентификатор ЦОД' не найдено");
-        }
+    var isItem = ISName.data('item');
+    if (ISName.val()) {
+        if (isItem && isItem.custom_fields) {
+            try {
+                $isDCID = isItem.custom_fields['ИС - Идентификатор ЦОД'];
+            }
+            catch (error) {
+                console.log("Поле 'ИС - Идентификатор ЦОД' не найдено");
+            }
 
-        try {
-            $("#product").val(ISName.data('item').custom_fields['ИС - Продукт-владелец ДИТ'].id);
+            try {
+                if (isItem.custom_fields['ИС - Продукт-владелец ДИТ']) {
+                    $("#product").val(isItem.custom_fields['ИС - Продукт-владелец ДИТ'].id);
+                }
+            }
+            catch (error) {
+                console.log("Поле 'ИС - Продукт-владелец ДИТ' не найдено");
+            }
         }
-        catch (error) {
-            console.log("Поле 'ИС - Продукт-владелец ДИТ' не найдено");
-        }
-
     } else {
         $("#product").val("");
         $isDCID = null;
@@ -76,6 +87,9 @@ ISName.on('change', function () {
         $role = "";
         vmInstance.val("");
         $instance = "";
+        if ($('#new_administration').val() === "os_administration") {
+            setLockedOS();
+        }
     }, 500); // Задержка для обработки изменений
 });
 
@@ -137,20 +151,36 @@ vmHostName.on('change', function () {
             $instance = "";
         };
         if (!$isUnloadVM) {
-            if (vmHostName.data('item').custom_fields['Виртуальный сервер - CPU']) {
-                vmVCPU.val(vmHostName.data('item').custom_fields['Виртуальный сервер - CPU']);
+
+            var vmVCPUcurrent = vmHostName.data('item').custom_fields['Виртуальный сервер - CPU'];
+            var vmRAMcurrent = vmHostName.data('item').custom_fields['Виртуальный сервер - RAM'];
+            var vmVMDKcurrent = vmHostName.data('item').custom_fields['HDD'];
+
+            if (vmVCPUcurrent) {
+                if (vmVCPUcurrent > vmVCPUstandart) { vmVCPU.attr("max", vmVCPUcurrent); }
+                else { vmVCPU.attr("max", vmVCPUstandart); }
+
+                vmVCPU.val(vmVCPUcurrent);
             } else {
-                vmVCPU.val("");
+                vmVCPU.val("").attr("max", vmVCPUstandart);
             };
-            if (vmHostName.data('item').custom_fields['Виртуальный сервер - RAM']) {
-                vmRAM.val(vmHostName.data('item').custom_fields['Виртуальный сервер - RAM']);
+
+            if (vmRAMcurrent) {
+                if (vmRAMcurrent > vmRAMstandart) { vmRAM.attr("max", vmRAMcurrent); }
+                else { vmRAM.attr("max", vmRAMstandart); }
+
+                vmRAM.val(vmRAMcurrent);
             } else {
-                vmRAM.val("");
+                vmRAM.val("").attr("max", vmRAMstandart);
             };
-            if (vmHostName.data('item').custom_fields['HDD']) {
-                vmVMDK.val(vmHostName.data('item').custom_fields['HDD']);
+
+            if (vmVMDKcurrent) {
+                if (vmVMDKcurrent > vmVMDKstandart) { vmVMDK.attr("max", vmVMDKcurrent); }
+                else { vmVMDK.attr("max", vmVMDKstandart); }
+
+                vmVMDK.val(vmVMDKcurrent);
             } else {
-                vmVMDK.val("");
+                vmVMDK.val("").attr("max", vmVMDKstandart);
             };
         } else $isUnloadVM = false;
 
@@ -205,11 +235,19 @@ vmOS.on('change', function () {
         vmOS.removeClass("empty");
     }
     //if ($('#new_administration').val() != "os_administration"){
-        $OS = vmOS.data('item').label;    
+    var osItem = vmOS.data('item');
+    $OS = osItem && osItem.label ? osItem.label : "";
     //}
     console.log($OS);
     console.log($("#vm_os").val());
 });
+
+function setLockedOS() {
+    vmOS.val(null);
+    setTimeout(function () {
+        vmOS.val($vmOSID).readonly(true);
+    }, 300);
+}
 
 var vmInstance = $extension.find("#vm_instance");
 
@@ -945,7 +983,7 @@ function resetValueVM() {
     vmInstance.val(null);
     //vmOS.val(null);
     if ($('#new_administration').val() === "os_administration") {
-        $('#vm_os').val($vmOSID).readonly(true);
+        setLockedOS();
     } else {
         console.log('reset OS');
         vmOS.val(null);
@@ -1534,6 +1572,7 @@ function finishChecked() {
     //$("#copy_vm").hide();
     $("#delete_vm").hide();
     $("#number_vm_display").hide();
+    $("#number").val(null).change();
     $("#dr_cluster").prop('disabled', true).addClass("disabled");
     // $("#dr_cluster").addClass("disabled");
     $("#name_is").readonly(true);
@@ -1670,14 +1709,14 @@ $(document).ready(function () {
         createVM = true;
     }
 
-    if (ITRP.record.new) {
-        if (ITRP.context === 'self_service') {
-            $("#requestor").val($("#requested_for_id").val());
-        }
-        if (ITRP.context != 'self_service') {
-            $("#requestor").val($("#req_requested_for_id").val());
-        }
-    }
+//    if (ITRP.record.new) {
+//        if (ITRP.context === 'self_service') {
+//            $("#requestor").val($("#requested_for_id").val());
+//        }
+//        if (ITRP.context != 'self_service') {
+//            $("#requestor").val($("#req_requested_for_id").val());
+//        }
+//    }
 });
 
 // Если в Услуга после пересоздания выбрано "Администрирование ОС", Семейство ОС = mos os
@@ -1686,7 +1725,7 @@ $('#new_administration').on("change", function () {
     if ($(this).val() === "os_administration") { //value селекта
         $('#vm_os_family_row').addClass('disabled-look');
         $('#vm_os_family').val({ reference: "mosos" });
-        $('#vm_os').val($vmOSID).readonly(true); // hardcode в рамках 17874483 id одного ЦОДовского образа
+        setLockedOS(); // hardcode в рамках 17874483 id одного ЦОДовского образа
     } else {
         console.log('else new_administration');
         $('#vm_os_family_row').removeClass('disabled-look');
@@ -1696,3 +1735,27 @@ $('#new_administration').on("change", function () {
     }
 });
 
+// Достаем id запрашивающего из URL
+function setRequestor() {
+    if (ITRP.record.new) {
+        console.log("ITRP.context:", ITRP.context);
+
+        if (ITRP.context === "self_service") {
+            console.log("requested_for_id:", $("#requested_for_id").val());
+            $("#requestor").val($("#requested_for_id").val());
+        } else {
+            console.log("req_requested_for_id:", $("#req_requested_for_id").val());
+            $("#requestor").val($("#req_requested_for_id").val());
+        }
+
+        console.log("requestor after set:", $("#requestor").val());
+    }
+}
+
+setRequestor();
+
+//когда ввод завершен (фокус ушел с поля)
+$("#req_requested_for").on("blur", function () {
+    console.log("blur:", this.id, "value:", $(this).val());
+    setRequestor();
+});
