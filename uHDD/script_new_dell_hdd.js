@@ -97,6 +97,7 @@ function setAllDiskOperationsAdd() {
 	};
 };
 
+var administrationCV = $extension.find('#administration_cv');
 var vmHostName = $extension.find('#vm_hostname');
 vmHostName.on('change', function () {
 	removedClass(vmHostName, "empty");
@@ -470,6 +471,10 @@ function validateFields() {
 		isError = true;
 		return isError;
 	};
+	if (!administrationCV.val()) {
+		administrationCV.addClass('empty');
+		return true;
+	};
 	if (!$('#vm_hostname').val()) {
 		$('#vm_hostname').addClass('empty');
 		isError = true;
@@ -811,9 +816,9 @@ $("#is_reopen").on("change", function () {
 	}
 });
 
-$("#administration_cv").on("change", function () {
-  var administration_cv = $(this);
-  if(administration_cv.val()) {
-    administration_cv.readonly(true);
-  }
+administrationCV.on('change', function () {
+	if (administrationCV.val()) {
+		removedClass(administrationCV, 'empty');
+		administrationCV.readonly(true);
+	}
 });
