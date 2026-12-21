@@ -117,6 +117,7 @@ $('#name_is').on('change', function () {
   }, 500);
 });
 
+var administrationCV = $extension.find('#administration_cv');
 var vmHostName = $extension.find('#vm_hostname');
 vmHostName.on('change', function () {
   setTimeout(function () {
@@ -507,6 +508,10 @@ function hideDiskFields(diskNum) {
 
 function validateFields() {
   var isError = false;
+  if (!administrationCV.val()) {
+    administrationCV.addClass('empty');
+    isError = true;
+  }
   if (!$('#name_is').val()) {
     $('#name_is').addClass('empty');
     isError = true;
@@ -869,9 +874,9 @@ function hide(el) { // Функция скрытия элемента el + оч�
   text_elements.change();
 }
 
-$("#administration_cv").on("change", function () {
-  var administration_cv = $(this);
-  if(administration_cv.val()) {
-    administration_cv.readonly(true);
+administrationCV.on('change', function () {
+  if (administrationCV.val()) {
+    removedClass(administrationCV, 'empty');
+    administrationCV.readonly(true);
   }
 });
