@@ -8,7 +8,7 @@ var vmName;
 var inputJson = [];
 var vmHostDelete;
 var createVM;
-// Значение, которое проставляется во все vm_disk_operation* (смена ИС / Добавить диск / Добавить ВМ)
+// Операция по умолчанию для удаления дисков
 var DEFAULT_DISK_OP = 'delete';
 // Признак завершения префилла (при редактировании существующего запроса change от префилла не должен сбрасывать операции)
 var isPrefilled = !!ITRP.record.new;
@@ -101,7 +101,8 @@ var administrationCV = $extension.find('#administration_cv');
 var vmHostName = $extension.find('#vm_hostname');
 vmHostName.on('change', function () {
 	removedClass(vmHostName, "empty");
-	vmName = vmHostName.data('item').name;
+	var item = vmHostName.data('item');
+	vmName = item ? item.name : null;
 });
 
 // 2. Жесткие диски
@@ -747,7 +748,7 @@ function clearDiskFields() {
 	vmHostName.val(null);
 	vmHostName.addClass('required');
 
-	for (var index = 1; index <= currentDisk; index++) {
+	for (var index = 1; index <= maxDisks; index++) {
 		hideDiskFields(index);
 	};
 
@@ -758,8 +759,7 @@ function clearDiskFields() {
 	$('#add_disk').show();
 	$('#delete_disk').hide();
 
-	// После сброса (Добавить ВМ / завершение) — снова DEFAULT_DISK_OP во всех операциях
-	setAllDiskOperationsAdd();
+	setDiskOperationAdd(1);
 };
 
 function finishChecked() {
