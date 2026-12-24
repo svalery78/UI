@@ -745,6 +745,11 @@ function deleteJson(deleteHostName, jsonAction, jsonActionName) {
 };
 
 function clearDiskFields() {
+	resetDiskFields();
+	prepareFirstDisk();
+};
+
+function resetDiskFields() {
 	vmHostName.val(null);
 	vmHostName.addClass('required');
 
@@ -752,12 +757,15 @@ function clearDiskFields() {
 		hideDiskFields(index);
 	};
 
-	toggleRowVisibility('#disk1', true);
-	$('#vm_disk_operation1').toggleClass('required', true);
-	$('#vm_disk1').toggleClass('required', true);
 	currentDisk = 1;
 	$('#add_disk').show();
 	$('#delete_disk').hide();
+};
+
+function prepareFirstDisk() {
+	toggleRowVisibility('#disk1', true);
+	$('#vm_disk_operation1').toggleClass('required', true);
+	$('#vm_disk1').toggleClass('required', true);
 
 	// Восстанавливаем поля операции без чтения метаданных предыдущего диска.
 	vmDiskOperation1.val(DEFAULT_DISK_OP);
@@ -767,10 +775,11 @@ function clearDiskFields() {
 function finishChecked() {
 	$("#change").hide();
 	$("#name_is").readonly(true);
-	clearDiskFields();
+	resetDiskFields();
 };
 
 function finishUnChecked() {
+	prepareFirstDisk();
 	$("#change").show();
 	if (vmCounter < maxVM) {
 		$("#add_vm").show();
