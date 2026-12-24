@@ -8,7 +8,7 @@ var vmName;
 var inputJson = [];
 var vmHostDelete;
 var createVM;
-// Значение, которое проставляется во все vm_disk_operation* (смена ИС / Добавить диск / Добавить ВМ)
+// Операция по умолчанию для уменьшения диска
 var DEFAULT_DISK_OP = 'resize_down';
 // Признак завершения префилла (при редактировании существующего запроса change от префилла не должен сбрасывать операции)
 var isPrefilled = !!ITRP.record.new;
@@ -101,7 +101,8 @@ var administrationCV = $extension.find('#administration_cv');
 var vmHostName = $extension.find('#vm_hostname');
 vmHostName.on('change', function () {
 	removedClass(vmHostName, "empty");
-	vmName = vmHostName.data('item').name;
+	var item = vmHostName.data('item');
+	vmName = item ? item.name : null;
 });
 
 // 2. Жесткие диски
@@ -363,7 +364,7 @@ function vmdiskOperation(vmDiskOperationN, numberDisk, HDDN) {
 	removeHDDCup(numberDisk);
 	if (vmDiskOperationN.val() == 'delete' || vmDiskOperationN.val() == 'resize_up'
 		|| vmDiskOperationN.val() == 'resize_down') {
-		if (HDDN.val()) HDD(HDDN, numberDisk);
+		if (HDDN && HDDN.val()) HDD(HDDN, numberDisk);
 		toggleRowVisibility('#row_current_size' + numberDisk, true);
 		toggleRowVisibility('#row_scsi_id' + numberDisk, true);
 
@@ -747,7 +748,7 @@ function clearDiskFields() {
 	vmHostName.val(null);
 	vmHostName.addClass('required');
 
-	for (var index = 1; index <= currentDisk; index++) {
+	for (var index = 1; index <= maxDisks; index++) {
 		hideDiskFields(index);
 	};
 
@@ -758,8 +759,9 @@ function clearDiskFields() {
 	$('#add_disk').show();
 	$('#delete_disk').hide();
 
-	// После сброса (Добавить ВМ / завершение) — снова DEFAULT_DISK_OP во всех операциях
-	setAllDiskOperationsAdd();
+	// Восстанавливаем поля операции без чтения метаданных предыдущего диска.
+	vmDiskOperation1.val(DEFAULT_DISK_OP);
+	vmdiskOperation(vmDiskOperation1, 1, null);
 };
 
 function finishChecked() {

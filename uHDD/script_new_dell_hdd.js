@@ -759,7 +759,10 @@ function clearDiskFields() {
 	$('#add_disk').show();
 	$('#delete_disk').hide();
 
-	setDiskOperationAdd(1);
+	// При сбросе не перечитываем метаданные предыдущего диска из suggest.
+	vmDiskOperation1.val(DEFAULT_DISK_OP);
+	toggleRowVisibility('#row_current_size1', true);
+	toggleRowVisibility('#row_scsi_id1', true);
 };
 
 function finishChecked() {
